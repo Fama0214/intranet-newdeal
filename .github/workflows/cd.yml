@@ -64,5 +64,5 @@ jobs:
             --restart always \
             ${{  secrets.DOCKER_USERNAME }}/${{ env.IMAGE_NAME }}:${{ env.IMAGE_TAG }}
 
-      - name: Verifier que le conteneur tourne
+      - name: Verifier  que le conteneur tourne
         run: docker ps | grep intranet-newdeal   
