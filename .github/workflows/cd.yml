@@ -62,7 +62,7 @@ jobs:
             --name intranet-newdeal \
             -p 80:80 \
             --restart always \
-            ${{ secrets.DOCKER_USERNAME }}/${{ env.IMAGE_NAME }}:${{ env.IMAGE_TAG }}
+            ${{  secrets.DOCKER_USERNAME }}/${{ env.IMAGE_NAME }}:${{ env.IMAGE_TAG }}
 
       - name: Verifier que le conteneur tourne
-        run: docker ps | grep intranet-newdeal
+        run: docker ps | grep intranet-newdeal   
