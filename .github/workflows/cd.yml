@@ -1,0 +1,68 @@
+name: CD Pipeline - Branche Prod
+
+on:
+  push:
+    branches:
+      - prod
+
+env:
+  IMAGE_NAME: intranet-newdeal
+  IMAGE_TAG: latest
+
+jobs:
+  # ===============================
+  # JOB 1 : SCAN SECURITE
+  # ===============================
+  security-scan:
+    name: Scan Securite Pre-Deploy
+    runs-on: ubuntu-latest
+    steps:
+      - name: Login Docker Hub
+        run: |
+          echo "${{ secrets.DOCKER_PASSWORD }}" | \
+          docker login -u "${{ secrets.DOCKER_USERNAME }}" --password-stdin
+
+      - name: Pull image depuis Docker Hub
+        run: |
+          docker pull ${{ secrets.DOCKER_USERNAME }}/${{ env.IMAGE_NAME }}:${{ env.IMAGE_TAG }}
+
+      - name: Scan vulnerabilites avec Trivy
+        uses: aquasecurity/trivy-action@master
+        with:
+          image-ref: ${{ secrets.DOCKER_USERNAME }}/intranet-newdeal:latest
+          format: table
+          exit-code: '0'
+          severity: HIGH,CRITICAL
+
+  # ===============================
+  # JOB 2 : DEPLOIEMENT PRODUCTION
+  # ===============================
+  deploy:
+    name: Deploiement Production
+    runs-on: self-hosted
+    needs: security-scan
+    steps:
+      - name: Login Docker Hub
+        run: |
+          echo "${{ secrets.DOCKER_PASSWORD }}" | \
+          docker login -u "${{ secrets.DOCKER_USERNAME }}" --password-stdin
+
+      - name: Arreter ancien conteneur
+        run: |
+          docker stop intranet-newdeal || true
+          docker rm intranet-newdeal || true
+
+      - name: Pull derniere image
+        run: |
+          docker pull ${{ secrets.DOCKER_USERNAME }}/${{ env.IMAGE_NAME }}:${{ env.IMAGE_TAG }}
+
+      - name: Lancer le conteneur sur port 80
+        run: |
+          docker run -d \
+            --name intranet-newdeal \
+            -p 80:80 \
+            --restart always \
+            ${{ secrets.DOCKER_USERNAME }}/${{ env.IMAGE_NAME }}:${{ env.IMAGE_TAG }}
+
+      - name: Verifier que le conteneur tourne
+        run: docker ps | grep intranet-newdeal
